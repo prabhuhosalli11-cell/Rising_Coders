@@ -1,0 +1,35 @@
+{
+  "name": "kafka",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "services": "docker-compose up -d",
+    "services:down": "docker-compose down",
+    "dev:users": "nodemon userService.js",
+    "dev:consumer": "nodemon consumer.js",
+    "start:producer": "node producer.js",
+    "dev:ui": "npm run dev --prefix frontend"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.7.0",
+    "@prisma/client": "^7.7.0",
+    "@react-three/drei": "^10.7.7",
+    "@react-three/fiber": "^9.6.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "ioredis": "^5.10.1",
+    "kafkajs": "^2.2.4",
+    "lucide-react": "^1.8.0",
+    "pg": "^8.20.0",
+    "three": "^0.184.0",
+    "ws": "^8.20.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}

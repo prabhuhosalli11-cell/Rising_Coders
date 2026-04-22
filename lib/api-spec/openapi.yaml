@@ -1,0 +1,329 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Midfield Data Control — Kafka Event Enrichment Pipeline API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: pipeline
+    description: Pipeline simulation and telemetry
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /pipeline/telemetry:
+    get:
+      operationId: getTelemetry
+      tags: [pipeline]
+      summary: Get current pipeline telemetry snapshot
+      responses:
+        "200":
+          description: Telemetry snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Telemetry"
+  /pipeline/users:
+    get:
+      operationId: listUsers
+      tags: [pipeline]
+      summary: List user profiles available in the User Service mock
+      responses:
+        "200":
+          description: User list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserProfile"
+  /pipeline/run:
+    post:
+      operationId: runPipeline
+      tags: [pipeline]
+      summary: Trigger the demo pipeline (sends a preset batch of events)
+      responses:
+        "200":
+          description: Pipeline started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+  /pipeline/event:
+    post:
+      operationId: sendEvent
+      tags: [pipeline]
+      summary: Produce a single raw event into the pipeline
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RawEventInput"
+      responses:
+        "200":
+          description: Event queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+  /pipeline/storm:
+    post:
+      operationId: runStorm
+      tags: [pipeline]
+      summary: Flood the pipeline with N events to demonstrate throughput/scale
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StormInput"
+      responses:
+        "200":
+          description: Storm dispatched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+  /pipeline/scenario:
+    post:
+      operationId: runScenario
+      tags: [pipeline]
+      summary: Run a preset demo scenario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScenarioInput"
+      responses:
+        "200":
+          description: Scenario started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+  /pipeline/config:
+    get:
+      operationId: getConfig
+      tags: [pipeline]
+      summary: Get current failure-injection / latency / processing config
+      responses:
+        "200":
+          description: Pipeline config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PipelineConfig"
+    post:
+      operationId: updateConfig
+      tags: [pipeline]
+      summary: Update failure-injection / latency / processing config
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PipelineConfig"
+      responses:
+        "200":
+          description: Config updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PipelineConfig"
+  /pipeline/trace/{eventId}:
+    get:
+      operationId: getEventTrace
+      tags: [pipeline]
+      summary: Get the full processing timeline for an event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Event trace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventTrace"
+        "404":
+          description: Trace not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+  /pipeline/reset:
+    post:
+      operationId: resetPipeline
+      tags: [pipeline]
+      summary: Reset all telemetry, caches, config, and event log
+      responses:
+        "200":
+          description: Pipeline reset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status: { type: string }
+      required: [status]
+    UserProfile:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        tier: { type: string }
+        status: { type: string }
+      required: [id, name, tier, status]
+    RawEventInput:
+      type: object
+      properties:
+        eventId: { type: string }
+        userId: { type: string }
+        action: { type: string }
+        amount: { type: number }
+        itemId: { type: string }
+      required: [eventId, userId, action]
+    StormInput:
+      type: object
+      properties:
+        count: { type: integer, minimum: 1, maximum: 5000 }
+        ratePerSec: { type: integer, minimum: 1, maximum: 2000 }
+        duplicateRate: { type: number, minimum: 0, maximum: 1 }
+        unknownUserRate: { type: number, minimum: 0, maximum: 1 }
+      required: [count]
+    ScenarioInput:
+      type: object
+      properties:
+        name:
+          type: string
+          enum: [happy_path, cache_stampede, api_outage, duplicate_storm]
+      required: [name]
+    PipelineConfig:
+      type: object
+      properties:
+        apiFailureRate: { type: number, minimum: 0, maximum: 1 }
+        apiExtraLatencyMs: { type: integer, minimum: 0, maximum: 5000 }
+        perEventProcessingDelayMs: { type: integer, minimum: 0, maximum: 2000 }
+        apiMaxRetries: { type: integer, minimum: 1, maximum: 10 }
+        userCacheTtlMs: { type: integer, minimum: 1000, maximum: 3600000 }
+      required: []
+    RunResponse:
+      type: object
+      properties:
+        ok: { type: boolean }
+        message: { type: string }
+      required: [ok, message]
+    RecentEvent:
+      type: object
+      properties:
+        id: { type: string }
+        timestamp: { type: number }
+        type: { type: string }
+        eventId: { type: string, nullable: true }
+        userId: { type: string, nullable: true }
+        label: { type: string }
+      required: [id, timestamp, type, label]
+    HistoryPoint:
+      type: object
+      properties:
+        t: { type: number }
+        throughput: { type: number }
+        cacheHitRatio: { type: number }
+        retryRate: { type: number }
+        rawDepth: { type: integer }
+      required: [t, throughput, cacheHitRatio, retryRate, rawDepth]
+    TraceStage:
+      type: object
+      properties:
+        stage: { type: string }
+        t: { type: number }
+        durationMs: { type: integer }
+        detail: { type: string, nullable: true }
+      required: [stage, t, durationMs]
+    EventTrace:
+      type: object
+      properties:
+        eventId: { type: string }
+        userId: { type: string }
+        action: { type: string }
+        outcome: { type: string }
+        startedAt: { type: number }
+        finishedAt: { type: number }
+        totalMs: { type: integer }
+        stages:
+          type: array
+          items: { $ref: "#/components/schemas/TraceStage" }
+      required: [eventId, userId, action, outcome, startedAt, finishedAt, totalMs, stages]
+    Telemetry:
+      type: object
+      properties:
+        messagesProcessed: { type: integer }
+        messagesDroppedDuplicate: { type: integer }
+        cacheHits: { type: integer }
+        cacheMisses: { type: integer }
+        apiCalls: { type: integer }
+        apiRetries: { type: integer }
+        apiFails: { type: integer }
+        enrichedProduced: { type: integer }
+        deadLetters: { type: integer }
+        errorsTotal: { type: integer }
+        uptimeSeconds: { type: integer }
+        throughputPerSec: { type: number }
+        rawQueueDepth: { type: integer }
+        enrichedQueueDepth: { type: integer }
+        cacheSize: { type: integer }
+        idempotencyKeys: { type: integer }
+        lastEventId: { type: string, nullable: true }
+        lastUserId: { type: string, nullable: true }
+        lastAction: { type: string, nullable: true }
+        scenario: { type: string, nullable: true }
+        config: { $ref: "#/components/schemas/PipelineConfig" }
+        history:
+          type: array
+          items: { $ref: "#/components/schemas/HistoryPoint" }
+        recentEvents:
+          type: array
+          items: { $ref: "#/components/schemas/RecentEvent" }
+      required:
+        - messagesProcessed
+        - messagesDroppedDuplicate
+        - cacheHits
+        - cacheMisses
+        - apiCalls
+        - apiRetries
+        - apiFails
+        - enrichedProduced
+        - deadLetters
+        - errorsTotal
+        - uptimeSeconds
+        - throughputPerSec
+        - rawQueueDepth
+        - enrichedQueueDepth
+        - cacheSize
+        - idempotencyKeys
+        - config
+        - history
+        - recentEvents

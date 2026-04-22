@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Midfield Data Control"
+version = "1.0.0"
+id = "artifacts/midfield-dashboard"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22541
+
+[services.development]
+run = "pnpm --filter @workspace/midfield-dashboard run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/midfield-dashboard", "run", "build" ]
+publicDir = "artifacts/midfield-dashboard/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22541"
+BASE_PATH = "/"
